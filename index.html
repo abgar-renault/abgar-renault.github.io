@@ -66,6 +66,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
   <div class="field"><label for="title">Título do livro *</label><input id="title" required placeholder="Digite o título"></div>
   <div class="field"><label for="author">Autor *</label><input id="author" required placeholder="Digite o nome do autor"></div>
   <div class="field"><label for="imageUrl">Link da imagem da capa</label><input id="imageUrl" type="url" placeholder="https://..."><div class="help">Cole o endereço de uma imagem pública. Este campo é opcional.</div></div>
+    <div class="field"><label for="pdfUrl">Link do PDF</label><input id="pdfUrl" type="url" placeholder="https://..."><div class="help">Cole o endereço público do PDF. Este campo é opcional.</div></div>
   <div class="actions"><button class="primary" type="submit" id="saveBook">Salvar livro</button><button class="secondary" type="button" id="cancelEdit">Limpar</button></div>
  </form>
 </section>
@@ -105,7 +106,7 @@ function renderBooks(){
  const list=data.books.filter(b=>(!g||b.genre===g)&&[b.id,b.title,b.author,b.genre].some(v=>String(v).toLowerCase().includes(q)));
  $('bookList').innerHTML=list.length?list.map(b=>{
  const loaned=activeLoans().some(l=>l.bookId===b.id);
- return `<article class="book"><img class="cover" src="${esc(b.image||'')}" alt="Capa de ${esc(b.title)}" onerror="this.style.display='none'"><div style="min-width:0;flex:1"><h3>${esc(b.title)}</h3><p>${esc(b.author)}</p><p>ID: <b>${esc(b.id)}</b> · ${esc(b.genre)}</p><span class="pill ${loaned?'out':''}">${loaned?'Emprestado':'Disponível'}</span><div class="actions"><button class="secondary" onclick="editBook('${encodeURIComponent(b.id)}')">Editar</button><button class="danger" onclick="deleteBook('${encodeURIComponent(b.id)}')">Excluir</button></div></div></article>`;
+ return `<article class="book"><img class="cover" src="${esc(b.image||'')}" alt="Capa de ${esc(b.title)}" onerror="this.style.display='none'"><div style="min-width:0;flex:1"><h3>${esc(b.title)}</h3><p>${esc(b.author)}</p><p>ID: <b>${esc(b.id)}</b> · ${esc(b.genre)}</p><span class="pill ${loaned?'out':''}">${loaned?'Emprestado':'Disponível'}</span>${b.pdfUrl?`<div class="actions"><a class="tab" href="${esc(b.pdfUrl)}" target="_blank" rel="noopener noreferrer">Abrir Livro</a></div>`:''}<div class="actions"><button class="secondary" onclick="editBook('${encodeURIComponent(b.id)}')">Editar</button><button class="danger" onclick="deleteBook('${encodeURIComponent(b.id)}')">Excluir</button></div></div></article>`;
  }).join(''):'<div class="empty" style="grid-column:1/-1">Nenhum livro encontrado. Use “Cadastrar livro” para adicionar o primeiro.</div>';
 }
 function renderLoans(){
@@ -117,13 +118,13 @@ function resetForm(){editingId=null;$('bookForm').reset();$('formTitle').textCon
 $('bookForm').addEventListener('submit',e=>{
  e.preventDefault();const id=$('bookId').value.trim();
  if(editingId===null&&data.books.some(b=>b.id.toLowerCase()===id.toLowerCase()))return alert('Este ID já está cadastrado. Cada exemplar precisa de um ID único.');
- const book={id,title:$('title').value.trim(),author:$('author').value.trim(),genre:$('genre').value,image:$('imageUrl').value.trim()};
+ const book={id,title:$('title').value.trim(),author:$('author').value.trim(),genre:$('genre').value,image:$('imageUrl').value.trim(),pdfUrl:$('pdfUrl').value.trim()};
  if(editingId!==null){const i=data.books.findIndex(b=>b.id===editingId);data.books[i]={...data.books[i],...book};}
  else data.books.push(book);
  save();resetForm();refresh();showTab('catalog');alert('Livro salvo com sucesso!');
 });
 window.editBook=encoded=>{const id=decodeURIComponent(encoded),b=data.books.find(x=>x.id===id);if(!b)return;
- editingId=id;$('bookId').value=b.id;$('bookId').disabled=true;$('title').value=b.title;$('author').value=b.author;$('genre').value=b.genre;$('imageUrl').value=b.image||'';
+ editingId=id;$('bookId').value=b.id;$('bookId').disabled=true;$('title').value=b.title;$('author').value=b.author;$('genre').value=b.genre;$('imageUrl').value=b.image||'';$('pdfUrl').value=b.pdfUrl||'';
  $('formTitle').textContent='Editar livro';$('saveBook').textContent='Salvar alterações';showTab('register');};
 window.deleteBook=encoded=>{const id=decodeURIComponent(encoded);if(activeLoans().some(l=>l.bookId===id))return alert('Este exemplar está emprestado. Registre a devolução antes de excluir.');
  if(confirm('Tem certeza de que deseja excluir este livro?')){data.books=data.books.filter(b=>b.id!==id);save();refresh();}};
